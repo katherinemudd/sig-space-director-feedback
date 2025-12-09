@@ -14,48 +14,32 @@ from psynet.trial.static import StaticNetwork, StaticNode, StaticTrial, StaticTr
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger()
 
+COLORS=['orange', 'green', 'blue', 'purple', 'pink', 'red', 'brown', 'grey']
+
 nodes = [
     StaticNode(
-        definition={"animal": animal},
-        block=block,
+        definition={"color": color, "repetition": repetition},
     )
-    for animal in ["cats", "dogs", "fish", "ponies"]
-    for block in ["A", "B", "C"]
+    for color in COLORS
+    for repetition in ["1", "2", "3"]
 ]
 
-
-class AnimalTrial(StaticTrial):
+class ColorTrial(StaticTrial):
     time_estimate = 3
 
+    # todo: update this later, weighted situation
     def finalize_definition(self, definition, experiment, participant):
-        definition["text_color"] = random.choice(["red", "green", "blue"])
+        definition["feedback_color"] = random.choice(COLORS)
         return definition
 
     def show_trial(self, experiment, participant):
-        text_color = self.definition["text_color"]
-        animal = self.definition["animal"]
-        block = self.block
-
-        header = f"<h4 id='trial-position'>Trial {self.position + 1}</h3>"
-
-        if self.is_repeat_trial:
-            header = (
-                header
-                + f"<h4>Repeat trial {self.repeat_trial_index + 1} out of {self.n_repeat_trials}</h3>"
-            )
-        else:
-            header = header + f"<h4>Block {block}</h3>"
+        color = self.definition["color"]
 
         page = ModularPage(
-            "animal_trial",
+            "color_trial",
             Markup(
                 f"""
-                {header}
-                <p id='question' style='color: {text_color}'>How much do you like {animal}?</p>
-                <small class="text-muted">
-                You can also use the keys <kbd>A</kbd>, <kbd>S</kbd>, and <kbd>D</kbd> on your keyboard.
-                </small>
-                """
+                    <p id='question'>Create a rhythm to describe this color: {color}</p>"""
             ),
             KeyboardPushButtonControl(
                 choices=[
@@ -71,73 +55,37 @@ class AnimalTrial(StaticTrial):
 
         return page
 
-    # def show_feedback(self, experiment, participant):
-    #     return InfoPage(f"You responded '{self.answer}'.")
-
-    def score_answer(self, answer, definition):
-        if answer == "Not at all":
-            return 0.0
-        return 1.0
-
-    def compute_performance_reward(self, score):
-        # Here we give the participant 1 cent per point immediately after each trial.
-        return 0.01 * score
+    def show_feedback(self, experiment, participant):
+         return InfoPage(f"Your partner chose {self.definition['feedback_color']} but you were describing {self.definition['color']}.")
 
 
-class AnimalTrialMaker(StaticTrialMaker):
-    def performance_check(self, experiment, participant, participant_trials):
-        """Should return a dict: {"score": float, "passed": bool}"""
-        score = 0
-        failed = False
-        for trial in participant_trials:
-            if trial.answer == "Not at all":
-                failed = True
-            else:
-                score += 1
-        return {"score": score, "passed": not failed}
-
-    def compute_performance_reward(self, score, passed):
-        # At the end of the trial maker, we give the participant 1 dollar for each point.
-        # This is combined with their trial-level performance reward to give their overall performance reward.
-        return 1.0 * score
-
-    give_end_feedback_passed = True
-
-    def get_end_feedback_passed_page(self, score):
-        return InfoPage(
-            Markup(f"You finished the animal questions! Your score was {score}."),
-            time_estimate=5,
-        )
+class ColorTrialMaker(StaticTrialMaker):
+    pass
 
 
-trial_maker = AnimalTrialMaker(
-    id_="animals",
-    trial_class=AnimalTrial,
+trial_maker = ColorTrialMaker(
+    id_="colors",
+    trial_class=ColorTrial,
     nodes=nodes,
-    expected_trials_per_participant=6,
-    max_trials_per_block=2,
-    allow_repeated_nodes=True,
-    balance_across_nodes=True,
-    check_performance_at_end=True,
-    check_performance_every_trial=True,
+    expected_trials_per_participant=9,
+    max_trials_per_block=9,
+    allow_repeated_nodes=False,
+    balance_across_nodes=False,
+    check_performance_at_end=False,
+    check_performance_every_trial=False,
     target_n_participants=1,
     target_trials_per_node=None,
     recruit_mode="n_participants",
-    n_repeat_trials=3,
+    n_repeat_trials=0,
 )
-
 
 class Exp(psynet.experiment.Experiment):
     label = "Static experiment demo"
     initial_recruitment_size = 1
-    test_n_bots = 2
 
     timeline = Timeline(
         trial_maker,
     )
-
-    def test_check_bot(self, participant):
-        self.check_network_participants_relationship(participant)
 
     def check_network_participants_relationship(self, participant):
         """
