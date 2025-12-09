@@ -1,0 +1,11 @@
+{
+    "redeploying_from_archive": false,
+    "mode": "debug",
+    "is_local_deployment": true,
+    "is_ssh_deployment": false,
+    "folder_name": "sig-space-director-feedback",
+    "secret": {
+        "py/object": "uuid.UUID",
+        "hex": "b4dfefc854c24f68a104451d0ccd9ed6"
+    }
+}
