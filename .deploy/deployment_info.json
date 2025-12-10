@@ -6,8 +6,8 @@
     "folder_name": "sig-space-director-feedback",
     "secret": {
         "py/object": "uuid.UUID",
-        "hex": "ceac2156d9364e3b92733318f9d2e72b"
+        "hex": "99006a4a1d3447c7b2c1d97d6391be43"
     },
-    "deployment_id": "static-experiment-demo__mode=debug__launch=2025-12-10--14-28-31",
+    "deployment_id": "static-experiment-demo__mode=debug__launch=2025-12-10--14-53-37",
     "locale": "en"
 }

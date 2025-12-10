@@ -31,8 +31,27 @@ class ColorTrial(StaticTrial):
     time_estimate = 3
 
     # todo: update this later, weighted situation
+    # def finalize_definition(self, definition, experiment, participant):
+    #     definition["feedback_color"] = random.choice(node_creation.COLORS)
+    #     definition["director_matcher_color_match"] = (
+    #             definition["feedback_color"] == definition.get("color")
+    #     )
+    #     return definition
+
     def finalize_definition(self, definition, experiment, participant):
-        definition["feedback_color"] = random.choice(node_creation.COLORS)
+        # Get all colors that have been shown in previous trials
+        shown_colors = set()
+        for trial in participant.all_trials:
+            if hasattr(trial, 'definition') and 'color' in trial.definition:
+                shown_colors.add(trial.definition['color'])
+
+        # Get colors that haven't been shown yet
+        available_colors = [c for c in node_creation.COLORS if c not in shown_colors]
+        available_colors.append(definition.get("color"))
+        #print(f'available colors: {available_colors}')
+
+        # Choose randomly from available colors
+        definition["feedback_color"] = random.choice(available_colors)
         definition["director_matcher_color_match"] = (
                 definition["feedback_color"] == definition.get("color")
         )
