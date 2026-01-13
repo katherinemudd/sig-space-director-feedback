@@ -10,6 +10,7 @@ from psynet.modular_page import KeyboardPushButtonControl, ModularPage, Prompt
 from psynet.page import InfoPage
 from psynet.timeline import join, switch, Timeline
 from psynet.trial.static import StaticNetwork, StaticNode, StaticTrial, StaticTrialMaker
+from sqlalchemy.orm import subqueryload
 
 from . import node_creation, drum_machine
 
@@ -29,33 +30,19 @@ def get_color_dict():
 
 class ColorTrial(StaticTrial):
     time_estimate = 3
-
-    # todo: update this later, weighted situation
-    # def finalize_definition(self, definition, experiment, participant):
-    #     definition["feedback_color"] = random.choice(node_creation.COLORS)
-    #     definition["director_matcher_color_match"] = (
-    #             definition["feedback_color"] == definition.get("color")
-    #     )
-    #     return definition
+    EXP = 1  # value needs to be between 0 and 1, determines shape of probability function
 
     def finalize_definition(self, definition, experiment, participant):
-        # Get all colors that have been shown in previous trials
-        shown_colors = set()
-        for trial in participant.all_trials:
-            if hasattr(trial, 'definition') and 'color' in trial.definition:
-                shown_colors.add(trial.definition['color'])
+        print(f'Round: {definition.get("repetition")}, trial number: {definition.get("position")}, {self.definition["color"]}')
 
-        # Get colors that haven't been shown yet
-        available_colors = [c for c in node_creation.COLORS if c not in shown_colors]
-        available_colors.append(definition.get("color"))
-        #print(f'available colors: {available_colors}')
+        trial_number = definition.get("position")
+        probability_of_success = 1 / ((10-trial_number) ** (self.EXP / definition.get("repetition")))
 
-        # Choose randomly from available colors
-        definition["feedback_color"] = random.choice(available_colors)
-        definition["director_matcher_color_match"] = (
-                definition["feedback_color"] == definition.get("color")
-        )
+        definition["trial_number"] = trial_number
+        definition["feedback_success"] = random.random() < probability_of_success
+
         return definition
+
 
     def show_trial(self, experiment, participant):
         color = self.definition["color"]
@@ -70,7 +57,7 @@ class ColorTrial(StaticTrial):
                         "director-task-communication",
                         Prompt(
                             Markup(
-                                f"<div style='text-align:center;'>Create a rhythm to describe this color: {color}</div><br>"),                            text_align="center"),
+                                f"<div style='text-align:center;'>Create a rhythm to describe this color:</div><br>"), text_align="center"),
                         drum_machine.ColorCubeControl(color_hsl, self.definition["drum_kit"], self.definition["grid_size"]),
                         time_estimate=self.time_estimate,
                         save_answer="last_action"
@@ -96,7 +83,7 @@ class ColorTrial(StaticTrial):
             branches={
                 "music": switch(
                     "music",
-                    lambda participant: participant.current_trial.definition.get("director_matcher_color_match"),
+                    lambda participant: participant.current_trial.definition.get("feedback_success"),
                     branches={
                         True: InfoPage("TODO", time_estimate=5),
                         False: InfoPage("TODO", time_estimate=5),
@@ -104,10 +91,18 @@ class ColorTrial(StaticTrial):
                 ),
                 "communication": switch(
                     "communication",
-                    lambda participant: participant.current_trial.definition.get("director_matcher_color_match"),
+                    lambda participant: participant.current_trial.definition.get("feedback_success"),
                     branches={
-                        True: InfoPage("Success! Your partner guessed the color you were referring to.", time_estimate=5),
-                        False: InfoPage("Unsuccessful!  Your partner did not guess the color you were referring to.", time_estimate=5),
+                        True: InfoPage(
+                            Markup(
+                                f'<p class="text-center">Success! Your partner guessed the color you were referring to: {self.definition["color"]},  trial n: {self.definition["trial_number"]}, rep n: {self.definition["repetition"]}.</p>'),
+                            time_estimate=5
+                        ),
+                        False: InfoPage(
+                            Markup(
+                                f'<p class="text-center">Unsuccessful! Your partner did not guess the color you were referring to: {self.definition["color"]},  trial n: {self.definition["trial_number"]}, rep n: {self.definition["repetition"]}.</p>'),
+                            time_estimate=5
+                        ),
                     }
                 ),
             }
@@ -118,21 +113,23 @@ class ColorTrialMaker(StaticTrialMaker):
     pass
 
 
-trial_maker = ColorTrialMaker(
-    id_="colors",
+class OrderedTrialMaker(StaticTrialMaker):
+    def choose_block_order(self, experiment, participant, blocks):
+        return ["rep_1", "rep_2", "rep_3"]
+
+
+trial_maker = StaticTrialMaker(
+    id_="color_experiment",
     trial_class=ColorTrial,
-    nodes=node_creation.get_nodes,
-    expected_trials_per_participant=9,
-    max_trials_per_block=9,
+    nodes=node_creation.nodes,
+    max_trials_per_participant=27,  # 9 colors × 3 repetitions
+    expected_trials_per_participant=27,
     allow_repeated_nodes=False,
     balance_across_nodes=False,
-    check_performance_at_end=False,
-    check_performance_every_trial=False,
-    target_n_participants=1,
-    target_trials_per_node=None,
-    recruit_mode="n_participants",
-    n_repeat_trials=0,
+    max_trials_per_block=9,  # All 9 colors per block
+    choose_participant_group=lambda participant: random.choice(list(node_creation.conditions.keys())),
 )
+
 
 class Exp(psynet.experiment.Experiment):
     label = "Static experiment demo"
@@ -142,23 +139,3 @@ class Exp(psynet.experiment.Experiment):
         trial_maker,
     )
 
-    def check_network_participants_relationship(self, participant):
-        """
-        This function checks that the network.participants relationship works correctly.
-        The relationship works by retrieving all participants with trials in that network.
-        We check this relationship by cross-referencing it against the participant.all_trials relationship.
-        """
-        participant_networks = set([trial.network for trial in participant.all_trials])
-        all_networks = StaticNetwork.query.all()
-
-        assert len(participant_networks) > 0
-
-        counter = 0
-        for network in all_networks:
-            if participant in network.participants:
-                assert network in participant_networks
-                counter += 1
-            else:
-                assert network not in participant_networks
-
-        assert counter == len(participant_networks)

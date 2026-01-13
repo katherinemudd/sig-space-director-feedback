@@ -104,7 +104,7 @@
         // Get URL parameters
         const urlParams = new URLSearchParams(window.location.search);
         let kitParam = (urlParams.get('kit') || 'kick').toLowerCase().replace(/\s+/g, '');
-        console.warn('=== DRUM MACHINE: Kit parameter:', kitParam);
+       //  console.warn('=== DRUM MACHINE: Kit parameter:', kitParam);
         
         let currentSounds;
         if (kitParam === 'snare+kick') {
@@ -112,7 +112,7 @@
         } else if (kitParam === 'hihat+snare+kick') {
             currentSounds = 'all';
         }
-        console.warn('=== DRUM MACHINE: Current sounds:', currentSounds);
+        // console.warn('=== DRUM MACHINE: Current sounds:', currentSounds);
         
         let displaySteps = parseInt(urlParams.get('grid'), 10) || 4; // 4, 8, 16
         let isPlaying = false;
@@ -123,7 +123,7 @@
         function parseInitialPattern(patternString) {
             if (!patternString) return;
             
-            console.log('=== DRUM MACHINE: Parsing initial pattern:', patternString);
+            // console.log('=== DRUM MACHINE: Parsing initial pattern:', patternString);
             
             // Parse pattern like "snare_0000_kick_0000" or "hihat_0000_snare_0000_kick_0000"
             const patternParts = patternString.split('_');
@@ -141,23 +141,23 @@
                             patterns[drum][idx] = pattern[j] === '1';
                         }
                     }
-                    console.log(`=== DRUM MACHINE: Set ${drum} pattern:`, pattern);
+                    // console.log(`=== DRUM MACHINE: Set ${drum} pattern:`, pattern);
                 }
             }
         }
 
         // Get initial pattern from URL parameter
         const initialPattern = urlParams.get('initial_pattern');
-        console.log('=== DRUM MACHINE: URL params:', urlParams.toString());
-        console.log('=== DRUM MACHINE: Initial pattern from URL:', initialPattern);
+        // console.log('=== DRUM MACHINE: URL params:', urlParams.toString());
+        // console.log('=== DRUM MACHINE: Initial pattern from URL:', initialPattern);
         if (initialPattern) {
             // Decode the pattern (replace %5F with _)
             const decodedPattern = initialPattern.replace(/%5F/g, '_');
-            console.log('=== DRUM MACHINE: Decoded pattern:', decodedPattern);
+            // console.log('=== DRUM MACHINE: Decoded pattern:', decodedPattern);
             parseInitialPattern(decodedPattern);
-            console.log('=== DRUM MACHINE: Patterns after parsing:', patterns);
+            // console.log('=== DRUM MACHINE: Patterns after parsing:', patterns);
         } else {
-            console.log('=== DRUM MACHINE: No initial pattern provided');
+            // console.log('=== DRUM MACHINE: No initial pattern provided');
         }
 
         // Audio functions
@@ -267,14 +267,14 @@
 
             // Remove trailing underscore
             answerString = answerString.replace(/_$/, '');
-            console.log('drum machine log:', answerString);
+            // console.log('drum machine log:', answerString);
 
             // Send message to parent window
             window.parent.postMessage({
                 type: 'drumBeatChanged',
                 rhythm: answerString
             }, '*');
-            console.log('DEBUG: Sent message to parent with rhythm:', answerString);
+            // console.log('DEBUG: Sent message to parent with rhythm:', answerString);
 
         }
 
